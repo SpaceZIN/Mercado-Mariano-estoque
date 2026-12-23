@@ -42,10 +42,20 @@ main,footer{max-width:760px;margin:auto}main{padding:20px 16px}footer{text-align
 input,select{background:var(--bg);border-color:#333;min-height:48px}input:focus,select:focus{outline:2px solid var(--g);border-color:transparent}
 .row>button{min-height:48px}tr{background:var(--bg)}
 body.pdv{padding-left:0}.pdv .nav,.pdv>header,.pdv>footer{display:none}.pdv main{max-width:1100px;padding:max(10px,env(safe-area-inset-top)) 10px 16px}
-.pdvbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:var(--g);font-size:14px}.pdvbar button{padding:9px 12px;font-size:13px}
-.pdv-grid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"total" "add" "list" "pay"}.pdv-grid .panel{margin:0;min-width:0}
-.a-add{grid-area:add}.a-list{grid-area:list}.a-total{grid-area:total}.a-pay{grid-area:pay}
-@media(min-width:760px){.pdv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto 1fr;grid-template-areas:"add list" "pay list" "pay total";align-items:start}.a-list{align-self:stretch;max-height:65vh;overflow:auto}}
+#caixa .ptop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}#caixa .ptop button{padding:7px 12px;font-size:12px}
+.pname{background:var(--g);color:#000;font-size:clamp(18px,3.5vw,30px);font-weight:800;text-transform:uppercase;padding:12px 16px;border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
+.pgrid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"sub" "form" "list"}
+.pform{grid-area:form;display:grid;gap:12px}.pform img{display:none}.pform .row{gap:8px}.pform input{font-weight:700}#cLine{text-align:right}
+.plist{grid-area:list;background:#fff;color:#111;border-radius:8px;padding:8px;min-height:150px;font-size:12px}
+.pline{display:grid;grid-template-columns:32px minmax(0,1fr) 30px 48px 54px 28px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+.pline span:nth-child(n+3){text-align:right}.phead{font-weight:800;border-bottom:2px solid #111}.pline button{padding:4px 0;font-size:11px}.pempty{color:#666;padding:12px 0}
+.pstatus{grid-area:status;display:none}
+.psub{grid-area:sub;background:var(--card);border:2px solid var(--g);border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;align-items:flex-end}.psub strong{font-size:40px;color:var(--g)}
+.ppay{display:grid;gap:8px;margin-top:10px}#cChange{font-weight:700;color:var(--g)}
+@media(min-width:760px){.pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"form list" "status sub"}
+.pform{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center}.pform img{display:block;width:100%;border-radius:12px}
+.pstatus{display:grid;place-items:center;background:var(--g);color:#000;font-size:28px;font-weight:800;border-radius:8px}
+.plist{max-height:420px;overflow:auto}.ppay{grid-template-columns:repeat(3,1fr);align-items:end}#cChange:empty{display:none}}
 .cx2{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.cx2 .field{min-width:0}
 .item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.item div{flex:1;min-width:0;overflow-wrap:anywhere}.item small{display:block;color:var(--muted)}.item button{padding:8px 11px}
 .total{text-align:right}.total span{float:left;color:var(--muted);font-size:13px}.total small{color:var(--muted)}.total strong{display:block;clear:both;font-size:40px;color:var(--g)}
@@ -77,18 +87,22 @@ body.pdv{padding-left:0}.pdv .nav,.pdv>header,.pdv>footer{display:none}.pdv main
 <div class="author">App criado por <b>Thalys Chiara</b></div>
 </section>
 <section id="caixa" class="hidden">
-<div class="pdvbar"><b>Caixa • Supermercado Mariano</b><button type="button" class="secondary" id="cBack">Sair do caixa</button></div><div class="pdv-grid">
-<div class="panel a-add"><form id="cForm" class="row">
-<div class="field"><label>Código de barras</label><input id="cCode" placeholder="Bipe ou digite"></div>
-<div class="cx2"><div class="field"><label>Quantidade</label><input id="cQty" type="number" min="1" step="1" value="1"></div>
-<div class="field"><label>Preço (só se faltar)</label><input id="cPrice" type="number" min="0" step=".01" placeholder="0,00"></div></div>
-<button>Adicionar item</button><button type="button" class="secondary" id="cMisc">Adicionar como Diversos</button></form><div id="cMsg"></div></div>
-<div class="panel a-list"><h2>Itens da compra</h2><div id="cList"></div></div>
-<div class="panel total a-total"><span id="cCount"></span><small>Total</small><strong id="cTotal"></strong></div>
-<div class="panel row a-pay"><div class="field"><label>Pagamento</label><select id="cPay"><option>Dinheiro</option><option>PIX</option><option>Cartão de débito</option><option>Cartão de crédito</option></select></div>
+<div class="ptop"><span>Supermercado Mariano</span><span id="cClock"></span><button type="button" class="secondary" id="cBack">Sair</button></div>
+<div class="pname" id="cName">CAIXA LIVRE</div>
+<div class="pgrid">
+<div class="pform"><img id="cLogo" alt=""><form id="cForm" class="row">
+<div class="field"><label>Código</label><input id="cCode" placeholder="Bipe ou digite"></div>
+<div class="field"><label>Quantidade</label><input id="cQty" type="number" min="1" step="1" value="1"></div>
+<div class="field"><label>Preço unitário</label><input id="cPrice" type="number" min="0" step=".01" placeholder="0,00"></div>
+<div class="field"><label>Preço total</label><input id="cLine" readonly tabindex="-1" value="R$ 0,00"></div>
+<button>Adicionar</button><button type="button" class="secondary" id="cMisc">Diversos</button></form></div>
+<div class="plist"><div class="pline phead"><span>Item</span><span>Descrição</span><span>Qtd</span><span>Preço</span><span>Total</span><span></span></div><div id="cList"></div></div>
+<div class="pstatus">Caixa aberto</div>
+<div class="psub"><span>Subtotal <small id="cCount"></small></span><strong id="cTotal"></strong></div>
+</div><div id="cMsg"></div>
+<div class="ppay"><div class="field"><label>Pagamento</label><select id="cPay"><option>Dinheiro</option><option>PIX</option><option>Cartão de débito</option><option>Cartão de crédito</option></select></div>
 <div class="field" id="cCashBox"><label>Valor recebido</label><input id="cCash" type="number" min="0" step=".01" placeholder="0,00"></div>
-<div id="cChange" class="muted"></div><button type="button" id="cDone">Finalizar venda</button><button type="button" class="secondary" id="cClear">Cancelar compra</button></div>
-</div>
+<div id="cChange"></div><button type="button" id="cDone">F2 Finalizar venda</button><button type="button" class="secondary" id="cDel">F4 Remover último</button><button type="button" class="secondary" id="cClear">F8 Cancelar compra</button></div>
 </section>
 <section id="close" class="hidden"><h2 class="title">Fechamento do caixa</h2>
 <div class="panel row" style="margin:0"><div class="field"><label>Dia</label><input id="fDay" type="date"></div></div>
@@ -183,7 +197,8 @@ render();
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),cart=()=>data.cart||(data.cart=[]),cartTotal=()=>cart().reduce((s,i)=>s+i.cents*i.qty,0);
 const stock=code=>data.batches.filter(b=>b.code===code&&daysLeft(b.expiry)>=0).reduce((s,b)=>s+b.qty,0);
 function drawCart(){
- $('cList').innerHTML=cart().length?cart().map((i,n)=>`<div class="item"><div><b>${n+1}. ${esc(i.name)}</b><small>${i.qty} x ${brl(i.cents)}</small></div><strong>${brl(i.cents*i.qty)}</strong><button type="button" class="secondary" data-del="${n}" aria-label="Remover item">✕</button></div>`).join(''):'<div class="empty">Nenhum item ainda.</div>';
+ $('cList').innerHTML=cart().length?cart().map((i,n)=>`<div class="pline"><span>${n+1}</span><span>${esc(i.name)}</span><span>${i.qty}</span><span>${(i.cents/100).toFixed(2).replace('.',',')}</span><span>${(i.cents*i.qty/100).toFixed(2).replace('.',',')}</span><button type="button" class="secondary" data-del="${n}" aria-label="Remover item">✕</button></div>`).join(''):'<div class="pempty">Nenhum item ainda.</div>';
+ $('cName').textContent=cart().length?cart()[cart().length-1].name:'CAIXA LIVRE';
  $('cCount').textContent=cart().reduce((s,i)=>s+i.qty,0)+' item(ns)';$('cTotal').textContent=brl(cartTotal());
  const cash=$('cPay').value==='Dinheiro',v=Math.round(Number($('cCash').value)*100);
  $('cCashBox').classList.toggle('hidden',!cash);
@@ -201,7 +216,7 @@ function addItem(misc){
   if(stock(p.code)<inCart+qty)return msg('cMsg',`Estoque insuficiente de ${p.name}. Registre a entrada primeiro.`,true);
   if(!p.price)p.price=cents/100;
   cart().push({code:p.code,name:p.name,cents,qty})}
- plim();$('cCode').value='';$('cPrice').value='';$('cQty').value=1;$('cMsg').innerHTML='';save();
+ plim();$('cCode').value='';$('cPrice').value='';$('cQty').value=1;$('cLine').value=brl(0);$('cMsg').innerHTML='';save();
 }
 $('cForm').onsubmit=e=>{e.preventDefault();addItem(false)};
 $('cMisc').onclick=()=>addItem(true);
@@ -235,6 +250,14 @@ $('fDay').value=today();$('fDay').onchange=drawClose;
 document.querySelector('[data-tab=close]').addEventListener('click',drawClose);
 document.querySelectorAll('[data-tab]').forEach(t=>t.addEventListener('click',()=>document.body.classList.toggle('pdv',t.dataset.tab==='caixa')));
 $('cBack').onclick=()=>document.querySelector('[data-tab=dashboard]').click();
+$('cLogo').src=document.querySelector('.logo').src;
+function preview(){const p=product($('cCode').value.trim()),c=p&&p.price?Math.round(p.price*100):Math.round(Number($('cPrice').value)*100);
+ $('cPrice').placeholder=p&&p.price?p.price.toFixed(2).replace('.',','):'0,00';if(p)$('cName').textContent=p.name;$('cLine').value=brl(c*(Number($('cQty').value)||0))}
+['cCode','cQty','cPrice'].forEach(id=>$(id).addEventListener('input',preview));
+
+const tick=()=>$('cClock').textContent=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});tick();setInterval(tick,10000);
+$('cDel').onclick=()=>{if(cart().pop())save()};
+addEventListener('keydown',e=>{const id={F2:'cDone',F4:'cDel',F8:'cClear',Escape:'cBack'}[e.key];if(id&&document.body.classList.contains('pdv')){e.preventDefault();$(id).click()}});
 const drawBase=render;render=()=>{drawBase();drawCart();drawClose()};render();
 </script><div id="scanBox"><div id="reader"></div><p>Aponte a câmera para o código de barras</p><button type="button" id="scanClose">Fechar</button></div>
 <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.4/dist/iife/ponyfill.js"></script>
