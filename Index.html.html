@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mercado Mariano - Controle de Estoque</title>
+<style>
+:root{--g:#ff7a00;--d:#111;--bg:#0e0e0e;--line:#333;--muted:#aaa;--red:#ff6b6b;--amber:#ffc53d}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,-apple-system,sans-serif;background:var(--bg);color:#f5f5f5;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+header{background:#000;border-bottom:4px solid var(--g);padding:max(18px,env(safe-area-inset-top)) 16px 16px}header h1{margin:0;font-size:24px;color:var(--g)}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}footer{padding:0 16px;color:var(--muted);font-size:12px}
+.nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#000;border-top:2px solid var(--g);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+button,.btn{border:0;border-radius:10px;padding:12px 14px;background:var(--g);color:#000;font:inherit;font-weight:700}
+button.secondary,.btn.secondary{background:#262626;color:#f5f5f5}.nav button{border-radius:0;padding:9px 2px;font-size:13px}.nav button.secondary{background:#000;color:var(--muted)}.nav button.active{background:var(--g);color:#000}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card,.panel{background:#1a1a1a;border:1px solid var(--line);border-radius:12px;padding:14px}.panel{margin-top:12px}.panel h2{margin:0 0 12px;font-size:17px;color:var(--g)}
+.metric small,.muted,.small,.empty{color:var(--muted)}.metric strong{display:block;font-size:28px;color:var(--g)}
+.row{display:flex;flex-direction:column;gap:12px}.field{display:flex;flex-direction:column;gap:5px}label{font-size:14px}
+input,select{width:100%;padding:12px;border:1px solid #555;border-radius:9px;font:inherit;background:#262626;color:#fff}
+table,tbody,tr,td{display:block;width:100%}thead{display:none}tr{background:#262626;border-left:4px solid var(--g);border-radius:9px;padding:8px 11px;margin-bottom:8px}
+td{display:flex;justify-content:space-between;gap:12px;padding:3px 0;text-align:right;overflow-wrap:anywhere}td::before{content:attr(data-label);color:var(--muted);text-align:left}td.empty::before{content:none}
+.badge{border-radius:99px;padding:3px 9px;font-size:12px;background:#143d26;color:#3ddc84}.badge.warn{background:#4a3500;color:var(--amber)}.badge.bad{background:#4a1414;color:var(--red)}
+.notice{padding:11px;border-radius:9px;background:#143d26;color:#3ddc84;margin-top:10px}.notice.error{background:#4a1414;color:var(--red)}
+.hidden{display:none}
+</style></head>
+<body>
+<header><h1>🛒 Mercado Mariano</h1><p>Controle de estoque, lotes e validade</p></header>
+<main>
+<div class="nav">
+<button class="active" data-tab="dashboard">Painel</button><button class="secondary" data-tab="products">Produtos</button>
+<button class="secondary" data-tab="entry">Entrada</button><button class="secondary" data-tab="sale">Saída / venda</button>
+<button class="secondary" data-tab="batches">Lotes e validade</button><button class="secondary" data-tab="history">Histórico</button>
+</div>
+<section id="dashboard">
+<div class="grid">
+<div class="card metric"><small>Produtos cadastrados</small><strong id="mProducts">0</strong></div>
+<div class="card metric"><small>Unidades em estoque</small><strong id="mUnits">0</strong></div>
+<div class="card metric"><small>Lotes perto de vencer</small><strong id="mSoon">0</strong></div>
+<div class="card metric"><small>Lotes vencidos</small><strong id="mExpired">0</strong></div>
+</div>
+<div class="panel"><h2>⚠️ Atenção à validade</h2><div id="alerts"></div></div>
+<div class="panel"><h2>Últimas movimentações</h2><div class="tablewrap"><table><thead><tr><th>Data/hora</th><th>Movimento</th><th>Produto</th><th>Quantidade</th><th>Detalhe</th></tr></thead><tbody id="recent"></tbody></table></div></div>
+</section>
+<section id="products" class="hidden">
+<div class="panel"><h2>Cadastrar produto</h2><form id="productForm" class="row">
+<div class="field"><label>Código de barras (bipe aqui)</label><input id="pCode" required placeholder="Ex.: 7891234567890"></div>
+<div class="field"><label>Nome do produto</label><input id="pName" required placeholder="Ex.: Leite integral 1L"></div>
+<div class="field"><label>Preço de venda (R$) — opcional</label><input id="pPrice" type="number" min="0" step=".01" placeholder="0,00"></div>
+<button>Salvar produto</button></form><div id="pMsg"></div></div>
+<div class="panel"><h2>Produtos cadastrados</h2><div class="tablewrap"><table><thead><tr><th>Código</th><th>Produto</th><th>Preço</th><th>Saldo</th></tr></thead><tbody id="productRows"></tbody></table></div></div>
+</section>
+<section id="entry" class="hidden">
+<div class="panel"><h2>Registrar entrada de mercadoria</h2><form id="entryForm" class="row">
+<div class="field"><label>Produto</label><select id="eProduct" required></select></div>
+<div class="field"><label>Lote do fabricante</label><input id="eLot" required placeholder="Ex.: LT-2026-001"></div>
+<div class="field"><label>Data de validade</label><input id="eExpiry" type="date" required></div>
+<div class="field"><label>Quantidade recebida</label><input id="eQty" type="number" min="1" step="1" required></div>
+<div class="field"><label>Fornecedor (opcional)</label><input id="eSupplier" placeholder="Nome do fornecedor"></div>
+<button>Confirmar entrada</button></form><div id="eMsg"></div></div>
+</section>
+<section id="sale" class="hidden">
+<div class="panel"><h2>Registrar saída / venda</h2><p class="small">A baixa consome primeiro o lote com vencimento mais próximo (FEFO). Nesta versão, a saída é lançada manualmente; não há integração com o PDV.</p>
+<form id="saleForm" class="row"><div class="field"><label>Código de barras (bipe aqui)</label><input id="sCode" required placeholder="Leia ou digite o código"></div>
+<div class="field"><label>Quantidade vendida</label><input id="sQty" type="number" min="1" step="1" value="1" required></div><button>Registrar saída</button></form><div id="sMsg"></div></div>
+</section>
+<section id="batches" class="hidden"><div class="panel"><h2>Estoque por lote e validade</h2><div class="tablewrap"><table><thead><tr><th>Produto</th><th>Lote</th><th>Validade</th><th>Saldo</th><th>Status</th></tr></thead><tbody id="batchRows"></tbody></table></div></div></section>
+<section id="history" class="hidden"><div class="panel"><h2>Histórico de movimentações</h2>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="secondary" id="exportBtn">Exportar histórico CSV</button><button class="secondary" id="backupBtn">Baixar backup JSON</button><label class="btn secondary" for="importFile">Restaurar backup JSON</label><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div>
+<div class="tablewrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Produto</th><th>Quantidade</th><th>Detalhe</th></tr></thead><tbody id="historyRows"></tbody></table></div><p class="small">Os dados ficam armazenados neste navegador/dispositivo. Exporte backups regularmente.</p></div></section>
+</main>
+<footer>Protótipo independente para apresentação. Não conectado ao PDV/caixa. Use dados de teste antes de qualquer operação real.</footer>
+<script>
+const $=id=>document.getElementById(id), today=()=>new Date().toLocaleDateString('sv-SE');
+const blank=()=>({products:[],batches:[],moves:[]});
+function load(){try{return JSON.parse(localStorage.getItem('estoqueInteligente'))||blank()}catch(e){return blank()}}
+let data=load();
+const save=()=>{localStorage.setItem('estoqueInteligente',JSON.stringify(data));render()};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const product=code=>data.products.find(p=>p.code===code);
+const balance=code=>data.batches.filter(b=>b.code===code).reduce((s,b)=>s+b.qty,0);
+const daysLeft=d=>Math.ceil((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000);
+function msg(id,text,error=false){$(id).innerHTML=`<div class="notice ${error?'error':''}">${esc(text)}</div>`}
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b===btn);b.classList.toggle('secondary',b!==btn)});
+ ['dashboard','products','entry','sale','batches','history'].forEach(id=>$(id).classList.toggle('hidden',id!==btn.dataset.tab));
+}));
+$('productForm').addEventListener('submit',e=>{e.preventDefault();let code=$('pCode').value.trim(),name=$('pName').value.trim();
+ if(data.products.some(p=>p.code===code)){msg('pMsg','Esse código já está cadastrado. Edite o produto na base de dados ou use outro código.',true);return}
+ data.products.push({code,name,price:Number($('pPrice').value)||0});data.moves.unshift({at:new Date().toLocaleString('pt-BR'),type:'Cadastro',name,qty:0,detail:'Produto cadastrado'});save();e.target.reset();msg('pMsg','Produto cadastrado com sucesso.')});
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();let code=$('eProduct').value,lot=$('eLot').value.trim(),expiry=$('eExpiry').value,qty=Number($('eQty').value),supplier=$('eSupplier').value.trim();
+ if(!code||!product(code)||!lot||!expiry||!Number.isInteger(qty)||qty<1){msg('eMsg','Confira os dados informados.',true);return}
+ if(expiry<today()){msg('eMsg','A validade informada já passou. Confira a data antes de receber.',true);return}
+ let existing=data.batches.find(b=>b.code===code&&b.lot===lot&&b.expiry===expiry);
+ if(existing)existing.qty+=qty;else data.batches.push({id:Date.now(),code,lot,expiry,qty,supplier});
+ data.moves.unshift({at:new Date().toLocaleString('pt-BR'),type:'Entrada',name:product(code).name,qty,detail:`Lote ${lot}${supplier?' • '+supplier:''}`});save();e.target.reset();msg('eMsg','Entrada registrada com sucesso.')});
+$('saleForm').addEventListener('submit',e=>{e.preventDefault();let code=$('sCode').value.trim(),qty=Number($('sQty').value),p=product(code);
+ if(!p){msg('sMsg','Código não encontrado. Cadastre o produto primeiro.',true);return}
+ if(!Number.isInteger(qty)||qty<1||data.batches.filter(b=>b.code===code&&daysLeft(b.expiry)>=0).reduce((s,b)=>s+b.qty,0)<qty){msg('sMsg','Quantidade inválida ou estoque insuficiente.',true);return}
+ let remaining=qty,ordered=data.batches.filter(b=>b.code===code&&b.qty>0&&daysLeft(b.expiry)>=0).sort((a,b)=>a.expiry.localeCompare(b.expiry));
+ for(let b of ordered){let take=Math.min(remaining,b.qty);b.qty-=take;remaining-=take;if(!remaining)break}
+ data.moves.unshift({at:new Date().toLocaleString('pt-BR'),type:'Saída',name:p.name,qty,detail:'Baixa por validade mais próxima (FEFO)'});
+ save();e.target.reset();msg('sMsg',`Saída de ${qty} unidade(s) registrada. Lote com vencimento mais próximo priorizado.`)});
+function rows(id,arr,empty='Nenhum registro ainda.'){ $(id).innerHTML=arr.length?arr.join(''):`<tr><td colspan="5" class="empty">${empty}</td></tr>`}
+function render(){
+ $('mProducts').textContent=data.products.length;
+ $('mUnits').textContent=data.batches.reduce((s,b)=>s+b.qty,0);
+ let active=data.batches.filter(b=>b.qty>0),soon=active.filter(b=>daysLeft(b.expiry)>=0&&daysLeft(b.expiry)<=30),expired=active.filter(b=>daysLeft(b.expiry)<0);
+ $('mSoon').textContent=soon.length;$('mExpired').textContent=expired.length;
+ let alerts=[...expired.map(b=>({b,status:'VENCIDO',cls:'bad'})),...soon.map(b=>({b,status:`Vence em ${daysLeft(b.expiry)} dia(s)`,cls:'warn'}))];
+ $('alerts').innerHTML=alerts.length?alerts.map(({b,status,cls})=>`<div style="padding:9px 0;border-bottom:1px solid #333"><span class="badge ${cls}">${status}</span> <b>${esc(product(b.code)?.name||b.code)}</b> — lote ${esc(b.lot)} — ${b.qty} un. — ${b.expiry}</div>`).join(''):'<div class="notice">Nenhum lote vencido ou próximo do vencimento.</div>';
+ rows('recent',data.moves.slice(0,6).map(m=>`<tr><td>${esc(m.at)}</td><td>${esc(m.type)}</td><td>${esc(m.name)}</td><td>${m.qty}</td><td>${esc(m.detail)}</td></tr>`));
+ rows('productRows',data.products.map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${p.price? p.price.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—'}</td><td>${balance(p.code)}</td></tr>`));
+ $('eProduct').innerHTML='<option value="">Selecione um produto</option>'+data.products.map(p=>`<option value="${esc(p.code)}">${esc(p.name)} — ${esc(p.code)}</option>`).join('');
+ let sorted=[...data.batches].sort((a,b)=>a.expiry.localeCompare(b.expiry));
+ rows('batchRows',sorted.map(b=>{let d=daysLeft(b.expiry),status=d<0?'<span class="badge bad">Vencido</span>':d<=30?'<span class="badge warn">Atenção</span>':'<span class="badge">Normal</span>';return `<tr><td>${esc(product(b.code)?.name||b.code)}</td><td>${esc(b.lot)}</td><td>${b.expiry}</td><td>${b.qty}</td><td>${status}</td></tr>`}));
+ rows('historyRows',data.moves.map(m=>`<tr><td>${esc(m.at)}</td><td>${esc(m.type)}</td><td>${esc(m.name)}</td><td>${m.qty}</td><td>${esc(m.detail)}</td></tr>`));
+}
+$('exportBtn').onclick=()=>{let csv=['Data/hora;Tipo;Produto;Quantidade;Detalhe',...data.moves.map(m=>[m.at,m.type,m.name,m.qty,m.detail].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'))].join('\n');download('historico_estoque.csv','text/csv;charset=utf-8', '\ufeff'+csv)};
+$('backupBtn').onclick=()=>download('backup_estoque.json','application/json',JSON.stringify(data,null,2));
+function download(name,type,content){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+$('importFile').addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.batches)||!Array.isArray(x.moves))throw Error();data=x;save();alert('Backup restaurado.')}catch(err){alert('Arquivo de backup inválido.')}};r.readAsText(f)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>scrollTo(0,0)));
+const draw=render;
+render=()=>{draw();document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((c,i)=>c.dataset.label=h[i]))})};
+render();
+</script></body></html>
