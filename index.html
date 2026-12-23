@@ -231,13 +231,19 @@ $('cDone').onclick=()=>{
  if(Object.entries(need).some(([c,q])=>stock(c)<q))return msg('cMsg','O estoque mudou. Confira os itens.',true);
  for(const [c,q] of Object.entries(need)){let left=q;for(const b of data.batches.filter(b=>b.code===c&&b.qty>0&&daysLeft(b.expiry)>=0).sort((a,b)=>a.expiry.localeCompare(b.expiry))){const t=Math.min(left,b.qty);b.qty-=t;left-=t;if(!left)break}}
  data.moves.unshift({at:new Date().toLocaleString('pt-BR'),type:'Venda',pay,cents:total,name:items.map(i=>`${i.qty}x ${i.name}`).join(', '),qty:items.reduce((s,i)=>s+i.qty,0),detail:`${brl(total)} • ${pay}`});
- data.cart=[];$('cCash').value='';save();$('cChange').textContent='';
+ data.cart=[];$('cCash').value='';save();ching();$('cChange').textContent='';
  msg('cMsg',`Venda de ${brl(total)} finalizada.${pay==='Dinheiro'&&v?' Troco: '+brl(v-total):''}`);scrollTo(0,0);
 };
 let audio;
 function unlock(){try{audio||(audio=new(window.AudioContext||window.webkitAudioContext)());if(audio.state!=='running')audio.resume()}catch(e){}}
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,unlock));
 function plim(){unlock();if(!audio)return;const t=audio.currentTime;[1320,1760].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),a=t+i*.09;o.frequency.value=f;g.gain.setValueAtTime(.35,a);g.gain.exponentialRampToValueAtTime(.001,a+.3);o.connect(g).connect(audio.destination);o.start(a);o.stop(a+.3)})}
+function ching(){unlock();if(!audio)return;const t=audio.currentTime;
+ const tone=(f,at,dur,vol)=>{const o=audio.createOscillator(),g=audio.createGain(),a=t+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(vol,a);g.gain.exponentialRampToValueAtTime(.001,a+dur);o.connect(g).connect(audio.destination);o.start(a);o.stop(a+dur)};
+ const n=audio.createBuffer(1,audio.sampleRate*.08,audio.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+ const src=audio.createBufferSource(),g=audio.createGain();src.buffer=n;g.gain.value=.3;src.connect(g).connect(audio.destination);src.start(t);
+ [1568,2093,3136].forEach(f=>tone(f,.1,.8,.18));
+ [2637,3520,2960,3951,3322].forEach((f,i)=>tone(f,.3+i*.07,.15,.15))}
 function drawClose(){
  const day=($('fDay').value||today()).split('-').reverse().join('/');
  const sales=data.moves.filter(m=>m.type==='Venda'&&m.at.startsWith(day)),sum={'Dinheiro':0,'PIX':0,'Cartão de débito':0,'Cartão de crédito':0};
